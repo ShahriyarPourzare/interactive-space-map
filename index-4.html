@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shahriar Space Map PRO</title>
+  <style>
+    :root {
+      --panel: rgba(4, 10, 25, 0.78);
+      --line: rgba(120, 180, 255, 0.35);
+      --text: #ffffff;
+      --muted: #cbd8ff;
+      --accent: #6eb6ff;
+    }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0a1730 0%, #02050d 47%, #000 100%);
+      cursor: grab;
+    }
+
+    canvas:active { cursor: grabbing; }
+
+    .panel {
+      position: fixed;
+      z-index: 10;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 0 35px rgba(30, 100, 255, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    #hud {
+      top: 18px;
+      left: 18px;
+      width: 350px;
+      padding: 18px;
+    }
+
+    #hud h1 {
+      margin: 0 0 9px;
+      font-size: 23px;
+      letter-spacing: 0.4px;
+    }
+
+    #hud p {
+      margin: 7px 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    #planetCard {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #planetCard strong {
+      color: white;
+      font-size: 15px;
+    }
+
+    #planetCard span {
+      display: block;
+      margin-top: 5px;
+      color: #dfe8ff;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    #controls {
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      padding: 11px;
+      align-items: center;
+    }
+
+    button {
+      background: rgba(50, 110, 240, 0.35);
+      color: white;
+      border: 1px solid rgba(150, 200, 255, 0.45);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.18s ease;
+    }
+
+    button:hover {
+      background: rgba(75, 140, 255, 0.58);
+      transform: translateY(-1px);
+    }
+
+    #speedBox {
+      top: 18px;
+      right: 18px;
+      width: 270px;
+      padding: 15px;
+    }
+
+    #speedBox label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    #missionBox {
+      right: 18px;
+      bottom: 92px;
+      width: 285px;
+      padding: 15px;
+    }
+
+    #missionBox h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    #missionBox ul {
+      margin: 0;
+      padding-left: 19px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+
+    #signature {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%) perspective(400px) rotateX(18deg);
+      z-index: 9;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #dff0ff;
+      text-shadow:
+        0 1px 0 #6ea9ff,
+        0 2px 0 #4478d8,
+        0 3px 0 #21448f,
+        0 0 18px rgba(100, 180, 255, 0.75),
+        0 0 38px rgba(20, 90, 255, 0.55);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    #miniFooter {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      z-index: 10;
+      color: rgba(220, 235, 255, 0.72);
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="space"></canvas>
+
+  <div id="hud" class="panel">
+    <h1>🚀 Shahriar Space Map PRO</h1>
+    <p><b>Mouse drag:</b> rotate the solar system view.</p>
+    <p><b>Scroll:</b> manual zoom in/out.</p>
+    <p><b>Click a planet:</b> auto-focus and zoom to it.</p>
+    <p><b>Goal:</b> a clean, interactive, portfolio-ready astronomy demo.</p>
+
+    <div id="planetCard">
+      <strong>Selected Object: Sun</strong>
+      <span>Click any planet to focus the camera and view mission-style data.</span>
+    </div>
+  </div>
+
+  <div id="speedBox" class="panel">
+    <label>Orbital Speed: <span id="speedText">1.0x</span></label>
+    <input id="speed" type="range" min="0" max="5" step="0.1" value="1">
+  </div>
+
+  <div id="missionBox" class="panel">
+    <h2>NASA Internship Signals</h2>
+    <ul>
+      <li>Interactive camera controls</li>
+      <li>Planet focus and selection system</li>
+      <li>Scaled orbital visualization</li>
+      <li>Clean UI / UX presentation</li>
+      <li>Offline, dependency-free execution</li>
+    </ul>
+  </div>
+
+  <div id="signature">SHAHRIAR</div>
+
+  <div id="controls" class="panel">
+    <button id="playBtn">Pause</button>
+    <button id="resetBtn">Reset Camera</button>
+    <button id="sunBtn">Focus Sun</button>
+  </div>
+
+  <div id="miniFooter">Built as an interactive astronomy portfolio prototype.</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById("space");
+  const ctx = canvas.getContext("2d");
+
+  const speedSlider = document.getElementById("speed");
+  const speedText = document.getElementById("speedText");
+  const playBtn = document.getElementById("playBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const sunBtn = document.getElementById("sunBtn");
+  const planetCard = document.getElementById("planetCard");
+
+  let running = true;
+  let speed = 1;
+
+  let yaw = -0.65;
+  let pitch = 0.55;
+  let zoom = 8.4;
+
+  let targetYaw = yaw;
+  let targetPitch = pitch;
+  let targetZoom = zoom;
+
+  let viewOffsetX = 0;
+  let viewOffsetY = 0;
+  let targetOffsetX = 0;
+  let targetOffsetY = 0;
+
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  let selected = "Sun";
+  let time = 0;
+
+  const distanceScale = 2.05;
+
+  const planets = [
+    { name: "Mercury", dist: 0.39, size: 4, color: "#b9b9b9", speed: 4.15, angle: 0.2, fact: "Fastest orbital motion in the Solar System." },
+    { name: "Venus",   dist: 0.72, size: 7, color: "#ffc35c", speed: 1.62, angle: 1.1, fact: "Similar in size to Earth, with a thick atmosphere." },
+    { name: "Earth",   dist: 1.00, size: 8, color: "#2e86ff", speed: 1.00, angle: 2.1, moon: true, fact: "Home planet and reference orbit for this model." },
+    { name: "Mars",    dist: 1.52, size: 6, color: "#ff563b", speed: 0.53, angle: 0.7, fact: "A key target for rover and human exploration missions." },
+    { name: "Jupiter", dist: 5.20, size: 18, color: "#ffad55", speed: 0.084, angle: 1.8, fact: "Largest planet; useful for demonstrating scale contrast." },
+    { name: "Saturn",  dist: 9.58, size: 16, color: "#d8c27a", speed: 0.034, angle: 2.5, ring: true, fact: "Ring system included as a visual feature." },
+    { name: "Uranus",  dist: 19.2, size: 12, color: "#7ee6ff", speed: 0.012, angle: 0.4, fact: "Outer ice giant with slow orbital motion." },
+    { name: "Neptune", dist: 30.05, size: 12, color: "#3b5cff", speed: 0.006, angle: 2.9, fact: "Outer planet represented with compressed distance scale." }
+  ];
+
+  const stars = [];
+  const trailMap = {};
+
+  planets.forEach(p => trailMap[p.name] = []);
+
+  function resize() {
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * ratio);
+    canvas.height = Math.floor(window.innerHeight * ratio);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    makeStars();
+  }
+
+  function makeStars() {
+    stars.length = 0;
+    const count = Math.min(1200, Math.floor(window.innerWidth * window.innerHeight / 1250));
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.6 + 0.2,
+        a: Math.random() * 0.8 + 0.2,
+        tw: Math.random() * 6.28
+      });
+    }
+  }
+
+  function rotatePoint(x, y, z) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    let x1 = x * cy - z * sy;
+    let z1 = x * sy + z * cy;
+    let y1 = y;
+
+    let y2 = y1 * cp - z1 * sp;
+    let z2 = y1 * sp + z1 * cp;
+
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function project(x, y, z) {
+    const r = rotatePoint(x, y, z);
+    const scale = zoom * 28;
+    const perspective = 900 / (900 + r.z * 10);
+    return {
+      x: window.innerWidth / 2 + viewOffsetX + r.x * scale * perspective,
+      y: window.innerHeight / 2 + viewOffsetY + r.y * scale * perspective,
+      z: r.z,
+      s: perspective
+    };
+  }
+
+  function drawBackground() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    const g = ctx.createRadialGradient(
+      window.innerWidth / 2, window.innerHeight / 2, 20,
+      window.innerWidth / 2, window.innerHeight / 2, Math.max(window.innerWidth, window.innerHeight)
+    );
+    g.addColorStop(0, "#0a1730");
+    g.addColorStop(0.48, "#02050d");
+    g.addColorStop(1, "#000000");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (const st of stars) {
+      ctx.beginPath();
+      ctx.globalAlpha = Math.max(0.15, st.a + Math.sin(time * 0.03 + st.tw) * 0.16);
+      ctx.fillStyle = "white";
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawOrbit(radius) {
+    ctx.beginPath();
+    let first = true;
+
+    for (let i = 0; i <= 360; i += 3) {
+      const a = i * Math.PI / 180;
+      const x = Math.cos(a) * radius;
+      const z = Math.sin(a) * radius;
+      const p = project(x, 0, z);
+
+      if (first) {
+        ctx.moveTo(p.x, p.y);
+        first = false;
+      } else {
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+
+    ctx.strokeStyle = "rgba(130,170,255,0.25)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function drawTrail(name) {
+    const trail = trailMap[name];
+    if (trail.length < 2) return;
+
+    ctx.beginPath();
+    for (let i = 0; i < trail.length; i++) {
+      const p = trail[i];
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+
+    ctx.strokeStyle = "rgba(120, 190, 255, 0.24)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  function drawSphere(x, y, z, size, color, name, ring, isSelected) {
+    const p = project(x, y, z);
+    const r = Math.max(2, size * p.s);
+
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(120,200,255,0.95)";
+      ctx.lineWidth = 2;
+      ctx.arc(p.x, p.y, r + 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(120,200,255,0.32)";
+      ctx.lineWidth = 6;
+      ctx.arc(p.x, p.y, r + 13, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (ring) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(-0.35);
+      ctx.strokeStyle = "rgba(230,210,140,0.75)";
+      ctx.lineWidth = Math.max(2, r * 0.18);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.9, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const grad = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.14, color);
+    grad.addColorStop(1, "#050511");
+
+    ctx.beginPath();
+    ctx.fillStyle = grad;
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.font = isSelected ? "bold 13px Arial" : "12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(name, p.x, p.y - r - 9);
+
+    return { x: p.x, y: p.y, r, screen: p };
+  }
+
+  function drawSun() {
+    const p = project(0, 0, 0);
+    const r = 26 * p.s;
+
+    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2);
+    glow.addColorStop(0, "rgba(255,220,60,0.95)");
+    glow.addColorStop(0.35, "rgba(255,145,20,0.32)");
+    glow.addColorStop(1, "rgba(255,145,20,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r * 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (selected === "Sun") {
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255,230,120,0.9)";
+      ctx.lineWidth = 2;
+      ctx.arc(p.x, p.y, r + 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const sunGrad = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, 2, p.x, p.y, r);
+    sunGrad.addColorStop(0, "#fff8aa");
+    sunGrad.addColorStop(0.35, "#ffcc22");
+    sunGrad.addColorStop(1, "#ff7800");
+
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Sun", p.x, p.y - r - 10);
+
+    return { name: "Sun", x: p.x, y: p.y, r, worldX: 0, worldZ: 0 };
+  }
+
+  function setPlanetCard(name, fact) {
+    planetCard.innerHTML = "<strong>Selected Object: " + name + "</strong><span>" + fact + "</span>";
+  }
+
+  function focusOn(worldX, worldZ, name, fact) {
+    selected = name;
+    targetZoom = name === "Sun" ? 9.4 : 15.5;
+
+    const current = project(worldX, 0, worldZ);
+    targetOffsetX += window.innerWidth / 2 - current.x;
+    targetOffsetY += window.innerHeight / 2 - current.y;
+
+    targetOffsetX = Math.max(-900, Math.min(900, targetOffsetX));
+    targetOffsetY = Math.max(-550, Math.min(550, targetOffsetY));
+
+    setPlanetCard(name, fact);
+  }
+
+  let clickable = [];
+
+  function draw() {
+    time++;
+
+    yaw += (targetYaw - yaw) * 0.04;
+    pitch += (targetPitch - pitch) * 0.04;
+    zoom += (targetZoom - zoom) * 0.045;
+    viewOffsetX += (targetOffsetX - viewOffsetX) * 0.04;
+    viewOffsetY += (targetOffsetY - viewOffsetY) * 0.04;
+
+    drawBackground();
+    clickable = [];
+
+    for (const planet of planets) {
+      drawOrbit(planet.dist * distanceScale);
+      drawTrail(planet.name);
+    }
+
+    const sunHit = drawSun();
+    clickable.push({ ...sunHit, fact: "The star at the center of the Solar System. Focus mode centers the view on the Sun." });
+
+    const objects = [];
+    for (const planet of planets) {
+      const radius = planet.dist * distanceScale;
+      const x = Math.cos(planet.angle) * radius;
+      const z = Math.sin(planet.angle) * radius;
+      const p = rotatePoint(x, 0, z);
+      objects.push({ planet, x, z, depth: p.z });
+    }
+
+    objects.sort((a, b) => a.depth - b.depth);
+
+    for (const item of objects) {
+      const hit = drawSphere(
+        item.x, 0, item.z,
+        item.planet.size,
+        item.planet.color,
+        item.planet.name,
+        item.planet.ring,
+        selected === item.planet.name
+      );
+
+      clickable.push({
+        name: item.planet.name,
+        x: hit.x,
+        y: hit.y,
+        r: Math.max(hit.r + 10, 14),
+        worldX: item.x,
+        worldZ: item.z,
+        fact: item.planet.fact
+      });
+
+      trailMap[item.planet.name].push({ x: hit.x, y: hit.y });
+      if (trailMap[item.planet.name].length > 90) trailMap[item.planet.name].shift();
+
+      if (item.planet.moon) {
+        const moonAngle = time * 0.055;
+        const moonX = item.x + Math.cos(moonAngle) * 0.18;
+        const moonZ = item.z + Math.sin(moonAngle) * 0.18;
+        drawSphere(moonX, 0, moonZ, 2.2, "#cccccc", "Moon", false, false);
+      }
+    }
+
+    if (running) {
+      for (const planet of planets) {
+        planet.angle += 0.006 * planet.speed * speed;
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  canvas.addEventListener("mousedown", (e) => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener("mouseup", () => dragging = false);
+
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    targetYaw += dx * 0.007;
+    targetPitch += dy * 0.007;
+    targetPitch = Math.max(-1.2, Math.min(1.2, targetPitch));
+  });
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    targetZoom *= e.deltaY > 0 ? 0.92 : 1.08;
+    targetZoom = Math.max(2.1, Math.min(22, targetZoom));
+  }, { passive: false });
+
+  canvas.addEventListener("click", (e) => {
+    if (dragging) return;
+
+    const mx = e.clientX;
+    const my = e.clientY;
+
+    let best = null;
+    for (const obj of clickable) {
+      const dx = mx - obj.x;
+      const dy = my - obj.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= obj.r && (!best || d < best.d)) {
+        best = { ...obj, d };
+      }
+    }
+
+    if (best) {
+      focusOn(best.worldX, best.worldZ, best.name, best.fact);
+    }
+  });
+
+  playBtn.addEventListener("click", () => {
+    running = !running;
+    playBtn.textContent = running ? "Pause" : "Play";
+  });
+
+  resetBtn.addEventListener("click", () => {
+    targetYaw = -0.65;
+    targetPitch = 0.55;
+    targetZoom = 8.4;
+    targetOffsetX = 0;
+    targetOffsetY = 0;
+    selected = "Sun";
+    setPlanetCard("Sun", "Click any planet to focus the camera and view mission-style data.");
+  });
+
+  sunBtn.addEventListener("click", () => {
+    targetOffsetX = 0;
+    targetOffsetY = 0;
+    targetZoom = 9.4;
+    selected = "Sun";
+    setPlanetCard("Sun", "The star at the center of the Solar System. Focus mode centers the view on the Sun.");
+  });
+
+  speedSlider.addEventListener("input", () => {
+    speed = Number(speedSlider.value);
+    speedText.textContent = speed.toFixed(1) + "x";
+  });
+
+  window.addEventListener("resize", resize);
+
+  resize();
+  draw();
+})();
+</script>
+</body>
+</html>
